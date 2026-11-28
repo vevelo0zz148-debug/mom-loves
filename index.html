@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Heart Protocol — mom loves you all</title>
+  <title>Heart Protocol</title>
   <style>
     * {
       box-sizing: border-box;
@@ -52,7 +52,7 @@
       color: rgba(215, 215, 230, 0.55);
       margin-bottom: 18px;
       line-height: 1.6;
-      transition: opacity 0.6s ease, transform 0.6s ease;
+      transition: opacity 0.55s ease, transform 0.55s ease;
     }
 
     .sys-lines.hidden {
@@ -68,6 +68,12 @@
       color: #ffffff;
       text-shadow: 0 0 18px rgba(255, 90, 130, 0.45), 0 0 36px rgba(255, 45, 95, 0.25);
       margin-bottom: 16px;
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+
+    .main-title.hidden {
+      opacity: 0;
+      transform: scale(0.94);
     }
 
     .decrypt-btn {
@@ -119,7 +125,7 @@
       <div>&gt; One encrypted package found for you.</div>
     </div>
 
-    <div class="main-title">mom loves you all</div>
+    <div class="main-title" id="mainTitle">mom loves you all</div>
 
     <button class="decrypt-btn" id="decryptBtn" type="button">DECRYPT MESSAGE</button>
     <div class="sub-hint" id="subHint">(or just click anywhere)</div>
@@ -130,6 +136,7 @@
     const ctx = canvas.getContext("2d");
 
     const sysLinesEl = document.getElementById("sysLines");
+    const mainTitleEl = document.getElementById("mainTitle");
     const decryptBtnEl = document.getElementById("decryptBtn");
     const subHintEl = document.getElementById("subHint");
 
@@ -140,7 +147,6 @@
     let revealProgress = 0;
 
     const particles = [];
-    const TOTAL_PARTICLES = 260;
 
     function resize() {
       w = window.innerWidth;
@@ -166,13 +172,35 @@
       };
     }
 
+    // Susun titik-titik "I love you" secara berlapis & merata agar hati penuh serta tertata rapi
     function buildHeartTargets() {
-      const baseScale = Math.max(8.5, Math.min(w, h) * 0.025);
-      const scaleX = baseScale * 1.12;
-      const scaleY = baseScale * 1.04;
+      const baseScale = Math.max(9.5, Math.min(w, h) * 0.0275);
+      const scaleX = baseScale * 1.15;
+      const scaleY = baseScale * 1.05;
+
+      const rings = [
+        { count: 96, factor: 1.0,  tier: 0 },
+        { count: 84, factor: 0.84, tier: 0 },
+        { count: 72, factor: 0.68, tier: 1 },
+        { count: 56, factor: 0.50, tier: 1 },
+        { count: 36, factor: 0.30, tier: 2 }
+      ];
+
+      const targets = [];
+      for (const ring of rings) {
+        for (let i = 0; i < ring.count; i++) {
+          const u = (i / ring.count) * Math.PI * 2;
+          const pt = getHeartPoint(u, scaleX * ring.factor, scaleY * ring.factor);
+          targets.push({
+            x: pt.x,
+            y: pt.y,
+            tier: ring.tier
+          });
+        }
+      }
 
       if (particles.length === 0) {
-        for (let i = 0; i < TOTAL_PARTICLES; i++) {
+        for (let i = 0; i < targets.length; i++) {
           particles.push({
             startX: Math.random() * (w || 800),
             startY: Math.random() * (h || 600),
@@ -180,29 +208,18 @@
             y: 0,
             targetX: 0,
             targetY: 0,
-            angle: 0,
-            phase: Math.random() * Math.PI * 2,
-            speed: 0.6 + Math.random() * 0.9,
-            size: 10 + Math.random() * 4,
-            layer: i % 3
+            phase: (i * 0.37) % (Math.PI * 2),
+            tier: 0
           });
         }
       }
 
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
-        const u = (i / particles.length) * Math.PI * 2;
-        const band =
-          p.layer === 0
-            ? 0.94 + Math.random() * 0.1
-            : p.layer === 1
-            ? 0.72 + Math.random() * 0.22
-            : 0.35 + Math.random() * 0.35;
-
-        const pt = getHeartPoint(u, scaleX * band, scaleY * band);
-        p.targetX = pt.x;
-        p.targetY = pt.y;
-        p.angle = Math.atan2(pt.y, pt.x) * 0.16;
+        const tPt = targets[i];
+        p.targetX = tPt.x;
+        p.targetY = tPt.y;
+        p.tier = tPt.tier;
       }
     }
 
@@ -210,6 +227,7 @@
       if (decrypted) return;
       decrypted = true;
       sysLinesEl.classList.add("hidden");
+      mainTitleEl.classList.add("hidden");
       decryptBtnEl.classList.add("hidden");
       subHintEl.classList.add("hidden");
     }
@@ -221,18 +239,18 @@
         revealProgress = Math.min(1, revealProgress + 0.022);
       }
 
-      ctx.fillStyle = "rgba(5, 5, 7, 0.32)";
+      ctx.fillStyle = "rgba(5, 5, 7, 0.34)";
       ctx.fillRect(0, 0, w, h);
 
       const cx = w * 0.5;
       const cy = h * 0.5;
-      const beat = decrypted ? 1 + Math.sin(elapsed * 3.4) * 0.032 : 1;
+      const beat = decrypted ? 1 + Math.sin(elapsed * 3.2) * 0.025 : 1;
 
       if (revealProgress > 0.02) {
-        const glowR = Math.max(150, Math.min(w, h) * 0.36);
+        const glowR = Math.max(160, Math.min(w, h) * 0.38);
         const rad = ctx.createRadialGradient(cx, cy, 12, cx, cy, glowR);
-        rad.addColorStop(0, `rgba(255, 45, 95, ${0.22 * revealProgress})`);
-        rad.addColorStop(0.55, `rgba(190, 20, 60, ${0.1 * revealProgress})`);
+        rad.addColorStop(0, `rgba(255, 45, 95, ${0.24 * revealProgress})`);
+        rad.addColorStop(0.55, `rgba(195, 22, 65, ${0.11 * revealProgress})`);
         rad.addColorStop(1, "rgba(5, 5, 7, 0)");
         ctx.fillStyle = rad;
         ctx.beginPath();
@@ -240,51 +258,53 @@
         ctx.fill();
       }
 
+      const fontSize = Math.max(9, Math.min(13, Math.round(Math.min(w, h) * 0.0155)));
+
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
-        const pulse = 0.55 + 0.45 * Math.sin(elapsed * 2.6 + p.phase);
-        const driftX = Math.cos(elapsed * p.speed + p.phase) * 2.5;
-        const driftY = Math.sin(elapsed * p.speed * 1.2 + p.phase) * 2.5;
-
-        const destX = cx + p.targetX * beat + driftX;
-        const destY = cy + p.targetY * beat + driftY;
+        const pulse = 0.68 + 0.32 * Math.sin(elapsed * 2.5 + p.phase);
 
         if (!decrypted) {
-          p.x = p.startX + Math.sin(elapsed * 0.7 + p.phase) * 18;
-          p.y = p.startY + Math.cos(elapsed * 0.6 + p.phase) * 18;
+          p.x = p.startX + Math.sin(elapsed * 0.65 + p.phase) * 14;
+          p.y = p.startY + Math.cos(elapsed * 0.55 + p.phase) * 14;
           ctx.save();
-          ctx.font = `600 ${Math.round(p.size * 0.9)}px "Courier New", Courier, monospace`;
+          ctx.font = `600 ${fontSize}px "Courier New", Courier, monospace`;
           ctx.fillStyle = `rgba(220, 55, 95, ${0.14 * pulse})`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillText("I love you", p.x, p.y);
           ctx.restore();
         } else {
+          // Gerakan halus & teratur menuju posisi masing-masing di dalam hati
           const ease = 1 - Math.pow(1 - revealProgress, 3);
+          const swayX = Math.sin(elapsed * 1.4 + p.phase) * 1.1;
+          const swayY = Math.cos(elapsed * 1.4 + p.phase) * 1.1;
+
+          const destX = cx + p.targetX * beat + swayX;
+          const destY = cy + p.targetY * beat + swayY;
+
           p.x = p.startX + (destX - p.startX) * ease;
           p.y = p.startY + (destY - p.startY) * ease;
 
           const alpha =
-            p.layer === 0
-              ? (0.68 + 0.32 * pulse) * revealProgress
-              : p.layer === 1
-              ? (0.45 + 0.3 * pulse) * revealProgress
-              : (0.24 + 0.2 * pulse) * revealProgress;
+            p.tier === 0
+              ? (0.78 + 0.22 * pulse) * revealProgress
+              : p.tier === 1
+              ? (0.58 + 0.25 * pulse) * revealProgress
+              : (0.42 + 0.22 * pulse) * revealProgress;
 
           const red = 255;
-          const green = p.layer === 0 ? Math.round(55 + 45 * pulse) : Math.round(35 + 30 * pulse);
-          const blue = p.layer === 0 ? Math.round(95 + 50 * pulse) : Math.round(65 + 35 * pulse);
+          const green = p.tier === 0 ? Math.round(62 + 38 * pulse) : Math.round(45 + 30 * pulse);
+          const blue = p.tier === 0 ? Math.round(105 + 45 * pulse) : Math.round(78 + 35 * pulse);
 
           ctx.save();
-          ctx.translate(p.x, p.y);
-          ctx.rotate(p.angle * revealProgress);
-          ctx.font = `700 ${Math.round(p.size)}px "Courier New", Courier, monospace`;
+          ctx.font = `700 ${fontSize}px "Courier New", Courier, monospace`;
           ctx.fillStyle = `rgba(${red}, ${green}, ${blue}, ${alpha.toFixed(3)})`;
-          ctx.shadowColor = "rgba(255, 50, 95, 0.65)";
-          ctx.shadowBlur = p.layer === 0 ? 8 : 3;
+          ctx.shadowColor = "rgba(255, 50, 95, 0.55)";
+          ctx.shadowBlur = p.tier === 0 ? 7 : 3;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.fillText("I love you", 0, 0);
+          ctx.fillText("I love you", p.x, p.y);
           ctx.restore();
         }
       }
